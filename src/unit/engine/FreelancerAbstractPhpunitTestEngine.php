@@ -462,7 +462,7 @@ These were detected by Symfony's PHPUnit bridge, and there are several ways to a
     ii. .../deprecations-baseline.json - baseline file to store ignored deprecations
 
   Run `arc unit --trace` to see the command used and replay it manually to fix deprecations. For example;
-  $ bin/run-tests ${first_key}
+  $ bin/run-tests {$first_key}
 
 Affected tests:
 
