@@ -2,7 +2,11 @@
 
 final class ArcanistPsalmLinter extends ArcanistBatchExternalLinter {
 
+  const ENV_THREADS = 'FLARC_PSALM_THREADS';
+  const DEFAULT_THREADS = 4;
+
   private $config;
+  private $threads;
   private $future;
 
   public function getInfoName(): string {
@@ -68,8 +72,7 @@ final class ArcanistPsalmLinter extends ArcanistBatchExternalLinter {
     $flags = [
       '--no-progress',
       '--output-format=json',
-      // TODO: tweak the number of threads based on actual performance
-      '--threads=4',
+      '--threads='.$this->getThreads(),
       '--show-info=true',
     ];
 
@@ -80,11 +83,49 @@ final class ArcanistPsalmLinter extends ArcanistBatchExternalLinter {
     return $flags;
   }
 
+  /**
+   * Psalm workers, from FLARC_PSALM_THREADS, else `psalm.threads`, else 4.
+   * Each worker can take ~1.7 GB on GAF.
+   */
+  public function getThreads(): int {
+    $env = getenv(self::ENV_THREADS);
+    if ($env !== false && $env !== '') {
+      return self::parseThreads($env, self::ENV_THREADS);
+    }
+    if ($this->threads !== null) {
+      return $this->threads;
+    }
+    return self::DEFAULT_THREADS;
+  }
+
+  private static function parseThreads($value, string $source): int {
+    if (is_int($value)) {
+      $value = (string)$value;
+    }
+    if (!is_string($value) || !preg_match('/^[1-9][0-9]?$/', $value)) {
+      throw new ArcanistUsageException(
+        pht(
+          '%s must be an integer from 1 to 99, got %s.',
+          $source,
+          json_encode($value)));
+    }
+    return (int)$value;
+  }
+
   public function getLinterConfigurationOptions(): array {
     $options = [
       'psalm.config' => [
         'type' => 'optional string',
         'help' => pht('The path to a %s configuration file', 'Psalm'),
+      ],
+      'psalm.threads' => [
+        'type' => 'optional int',
+        'help' => pht(
+          'Number of %s worker processes, 1 to 99 (default %d). '.
+          'The %s environment variable overrides it.',
+          'Psalm',
+          self::DEFAULT_THREADS,
+          self::ENV_THREADS),
       ],
     ];
 
@@ -95,6 +136,10 @@ final class ArcanistPsalmLinter extends ArcanistBatchExternalLinter {
     switch ($key) {
       case 'psalm.config':
         $this->config = $value;
+        return;
+
+      case 'psalm.threads':
+        $this->threads = self::parseThreads($value, 'psalm.threads');
         return;
 
       default:
