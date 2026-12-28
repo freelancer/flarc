@@ -88,7 +88,7 @@ final class ArcanistGroovyLinter extends ArcanistExternalLinter {
     //  `node_modules/.bin/npm-groovy-lint \
     //    '--loglevel warning' '--output json' \
     //    '"**/*.groovy,**/*.Jenkinsfile,**/Jenkinsfile.*"' \
-    //     /home/pauljoshuarobles/gaf/support/build/merge-queue/Worker.Jenkinsfile`
+    //     path/to/Worker.Jenkinsfile`
     //
     // The command doesn't recognize the options and I get the error:
     // `Parse options error: Value for 'loglevel' of type 'String' required.`
